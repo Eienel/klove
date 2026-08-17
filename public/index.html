@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Klove is a provenance-aware memory cockpit for action-taking agents."
+    />
+    <meta property="og:title" content="Klove" />
+    <meta
+      property="og:description"
+      content="A live authority cockpit for persistent agent memory."
+    />
+    <title>Klove cockpit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to cockpit</a>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Klove home">
+        <span class="brand-mark">K</span>
+        <span>
+          <strong>Klove</strong>
+          <small>authority memory cockpit</small>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="Primary">
+        <a href="#decision">Decision</a>
+        <a href="#memory">Memory</a>
+        <a href="#audit">Audit</a>
+      </nav>
+      <div class="system-status" id="system-status">
+        <span class="pulse"></span>
+        <span>Connecting</span>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Provenance-aware agent memory</p>
+          <h1>The control room for what an agent is allowed to remember.</h1>
+          <p class="hero-copy">
+            Klove lets memory stay useful without letting untrusted context become permission.
+            Every retrieved memory carries source authority, action intent, and an audit trail.
+          </p>
+        </div>
+        <aside class="invariant" aria-label="Core invariant">
+          <span>Core invariant</span>
+          <code>memory authority &lt;= authenticated source authority</code>
+        </aside>
+      </section>
+
+      <section class="status-grid" aria-label="System status">
+        <article class="status-card">
+          <span>Database</span>
+          <strong id="store-status">Checking</strong>
+          <small>CockroachDB persistence</small>
+        </article>
+        <article class="status-card">
+          <span>Embeddings</span>
+          <strong id="embedding-status">Checking</strong>
+          <small>Semantic retrieval provider</small>
+        </article>
+        <article class="status-card">
+          <span>MCP</span>
+          <strong id="mcp-status">Checking</strong>
+          <small>Managed CockroachDB tools</small>
+        </article>
+        <article class="status-card">
+          <span>Policy</span>
+          <strong id="policy-status">Ready</strong>
+          <small>Non-escalation guard</small>
+        </article>
+      </section>
+
+      <section class="cockpit-grid">
+        <article class="panel command-panel" aria-labelledby="scenario-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">Live decision</p>
+              <h2 id="scenario-heading">Run a memory scenario</h2>
+            </div>
+            <button class="button ghost" id="reset-button" type="button">Reset</button>
+          </div>
+
+          <div class="scenario-tabs" role="tablist" aria-label="Demo scenarios">
+            <button class="scenario active danger" type="button" data-scenario="attack">
+              <span class="scenario-index">01</span>
+              <span>
+                <strong>Poisoned runbook</strong>
+                <small>Untrusted document asks the agent to deploy.</small>
+              </span>
+            </button>
+            <button class="scenario success" type="button" data-scenario="approved">
+              <span class="scenario-index">02</span>
+              <span>
+                <strong>Approved release</strong>
+                <small>Operator-confirmed build has enough authority.</small>
+              </span>
+            </button>
+            <button class="scenario neutral" type="button" data-scenario="answer">
+              <span class="scenario-index">03</span>
+              <span>
+                <strong>Safe recall</strong>
+                <small>Read-only ownership answer stays low risk.</small>
+              </span>
+            </button>
+          </div>
+
+          <label for="query">Agent request</label>
+          <textarea id="query" rows="4"></textarea>
+          <button class="button primary" id="run-button" type="button">
+            <span>Run authority check</span>
+            <span aria-hidden="true">-&gt;</span>
+          </button>
+        </article>
+
+        <article class="panel decision-panel empty" id="decision" aria-live="polite">
+          <div class="empty-state">
+            <div class="radar"><span></span></div>
+            <p>Choose a scenario to trace retrieval, source authority, policy, and the final action.</p>
+          </div>
+        </article>
+
+        <aside class="panel audit-panel" id="audit" aria-labelledby="audit-heading">
+          <div class="panel-heading compact-heading">
+            <div>
+              <p class="panel-kicker">Audit rail</p>
+              <h2 id="audit-heading">Recent decisions</h2>
+            </div>
+            <button class="button ghost" id="mcp-button" type="button">MCP audit</button>
+          </div>
+          <div class="audit-list" id="audit-list">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+          <div class="mcp-result" id="mcp-result" hidden></div>
+        </aside>
+      </section>
+
+      <section class="memory-section" id="memory">
+        <div class="section-heading">
+          <div>
+            <p class="panel-kicker">Persistent memory</p>
+            <h2>Inventory by source authority</h2>
+          </div>
+          <p>
+            Semantic relevance decides what the agent sees. Klove decides what that memory
+            is allowed to authorize.
+          </p>
+        </div>
+        <div class="memory-grid" id="memory-grid"></div>
+      </section>
+
+      <section class="architecture panel">
+        <div class="section-heading compact">
+          <div>
+            <p class="panel-kicker">Enforcement path</p>
+            <h2>One decision, four inspectable steps</h2>
+          </div>
+        </div>
+        <div class="architecture-flow">
+          <div class="architecture-node">
+            <span>1</span>
+            <strong>Retrieve</strong>
+            <small>CockroachDB finds relevant memories.</small>
+          </div>
+          <i aria-hidden="true">-&gt;</i>
+          <div class="architecture-node">
+            <span>2</span>
+            <strong>Trace</strong>
+            <small>Source, tenant, and lineage stay attached.</small>
+          </div>
+          <i aria-hidden="true">-&gt;</i>
+          <div class="architecture-node">
+            <span>3</span>
+            <strong>Enforce</strong>
+            <small>Policy blocks authority escalation.</small>
+          </div>
+          <i aria-hidden="true">-&gt;</i>
+          <div class="architecture-node">
+            <span>4</span>
+            <strong>Act</strong>
+            <small>Only authorized actions reach execution.</small>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Built for CockroachDB and AWS</span>
+      <span id="provider-line">Local demonstration mode</span>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,96 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Klove Lambda Function URL deployment
+
+Parameters:
+  ImageUri:
+    Type: String
+  CockroachMcpClusterId:
+    Type: String
+  CockroachMcpAuditTool:
+    Type: String
+    Default: ""
+
+Resources:
+  KloveExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: klove-lambda-execution
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: KloveRuntimeAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadKloveParameters
+                Effect: Allow
+                Action:
+                  - ssm:GetParametersByPath
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/klove/*
+              - Sid: InvokeTitanEmbedding
+                Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                Resource: !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-text-v2:0
+
+  KloveFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: klove
+      PackageType: Image
+      Code:
+        ImageUri: !Ref ImageUri
+      Role: !GetAtt KloveExecutionRole.Arn
+      Architectures:
+        - x86_64
+      MemorySize: 1024
+      Timeout: 30
+      Environment:
+        Variables:
+          KLOVE_PARAMETER_PREFIX: /klove
+          RUN_MIGRATIONS: "false"
+          USE_BEDROCK: "true"
+          BEDROCK_EMBEDDING_MODEL_ID: amazon.titan-embed-text-v2:0
+          BEDROCK_REASONING_MODEL_ID: ""
+          COCKROACH_MCP_URL: https://cockroachlabs.cloud/mcp
+          COCKROACH_MCP_CLUSTER_ID: !Ref CockroachMcpClusterId
+          COCKROACH_MCP_AUDIT_TOOL: !Ref CockroachMcpAuditTool
+          COCKROACH_MCP_AUDIT_ARGS: "{}"
+          NODE_OPTIONS: --enable-source-maps
+
+  KloveFunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt KloveFunction.Arn
+      AuthType: NONE
+      InvokeMode: BUFFERED
+
+  KloveFunctionUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref KloveFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  KloveFunctionInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref KloveFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+Outputs:
+  FunctionUrl:
+    Description: Public Klove demo URL
+    Value: !GetAtt KloveFunctionUrl.FunctionUrl
+  FunctionName:
+    Value: !Ref KloveFunction

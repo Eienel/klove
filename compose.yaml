@@ -1,0 +1,49 @@
+name: klove
+
+services:
+  cockroach:
+    image: cockroachdb/cockroach:v26.2.0
+    command: >-
+      start-single-node --insecure
+      --store=/cockroach/cockroach-data
+    ports:
+      - "26257:26257"
+      - "8080:8080"
+    volumes:
+      - cockroach-data:/cockroach/cockroach-data
+    healthcheck:
+      test: ["CMD", "cockroach", "sql", "--insecure", "--host=localhost:26257", "--execute=SELECT 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  database-init:
+    image: cockroachdb/cockroach:v26.2.0
+    depends_on:
+      cockroach:
+        condition: service_healthy
+    entrypoint: ["cockroach", "sql", "--insecure", "--host=cockroach:26257"]
+    command: ["--execute=CREATE DATABASE IF NOT EXISTS klove; CREATE SCHEMA IF NOT EXISTS klove.public"]
+    restart: "no"
+
+  app:
+    build: .
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgresql://root@cockroach:26257/klove?sslmode=disable
+      DATABASE_SSL: "false"
+      USE_BEDROCK: "false"
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  cockroach-data:
